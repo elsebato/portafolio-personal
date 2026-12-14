@@ -10,8 +10,7 @@
         { id: 'proyectos',   label: 'Proyectos' },
         { id: 'juegos',      label: 'Juegos' },
         { id: 'contactame',  label: 'Contáctame' },
-        { id: 'reviews',     label: 'Reviews' }, // NUEVA SECCIÓN
-        { id: 'terminal',    label: 'Terminal' },
+        { id: 'reviews',     label: 'Reseñas' },
     ];
     const DEFAULT_SECTION = 'inicio';
 
@@ -22,7 +21,6 @@
         // Configuración y Modo Video
         btnSettings:   document.getElementById('btn-settings'),
         settingsPanel: document.getElementById('settings-panel'),
-        bgAudio:       document.getElementById('bg-audio'),
         btnVideoMode:  document.getElementById('btn-video-mode'),
         btnExitVideo:  document.getElementById('btn-exit-video-mode'),
         rotateAlert:   document.getElementById('rotate-alert'),
@@ -32,7 +30,6 @@
         pcSubmenuOverlay: document.getElementById('pc-submenu-overlay'),
         btnMobileMenu:    document.getElementById('btn-mobile-menu'),
         mobileMenu:       document.getElementById('mobile-menu'),
-        mobileAccordions: document.querySelectorAll('.mobile-accordion'),
         mobileLinks:      document.querySelectorAll('.mobile-link'),
     };
 
@@ -82,26 +79,6 @@
             });
         }
 
-        els.mobileAccordions.forEach(acc => {
-            const btn = acc.querySelector('.mobile-accordion-btn');
-            const content = acc.querySelector('.mobile-accordion-content');
-            const icon = btn.querySelector('svg');
-            if(!btn || !content) return;
-
-            btn.addEventListener('click', () => {
-                const isHidden = content.classList.contains('hidden');
-                if (isHidden) {
-                    content.classList.remove('hidden');
-                    content.classList.add('flex');
-                    icon.classList.add('rotate-180');
-                } else {
-                    content.classList.add('hidden');
-                    content.classList.remove('flex');
-                    icon.classList.remove('rotate-180');
-                }
-            });
-        });
-
         els.mobileLinks.forEach(link => {
             link.addEventListener('click', () => {
                 if (els.mobileMenu && !els.mobileMenu.classList.contains('opacity-0')) toggleMobileMenu();
@@ -123,7 +100,140 @@
     }
 
     // ============================================================
-    // RESEÑAS (Ahora se cargan dinámicamente)
+    // LÓGICA DE LA BARRA DE BÚSQUEDA
+    // ============================================================
+    function initSearch() {
+        const btnSearchToggle = document.getElementById('btn-search-toggle');
+        const searchDropdown = document.getElementById('search-dropdown');
+        const btnSearchClose = document.getElementById('btn-search-close');
+
+        if (!btnSearchToggle || !searchDropdown) return;
+
+        btnSearchToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isClosed = searchDropdown.classList.contains('closed');
+            
+            if (isClosed) {
+                searchDropdown.classList.remove('closed');
+                searchDropdown.classList.add('open');
+                searchDropdown.querySelector('input').focus();
+            } else {
+                searchDropdown.classList.remove('open');
+                searchDropdown.classList.add('closed');
+            }
+        });
+
+        if (btnSearchClose) {
+            btnSearchClose.addEventListener('click', () => {
+                searchDropdown.classList.remove('open');
+                searchDropdown.classList.add('closed');
+            });
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!searchDropdown.contains(e.target) && !btnSearchToggle.contains(e.target)) {
+                searchDropdown.classList.remove('open');
+                searchDropdown.classList.add('closed');
+            }
+        });
+    }
+
+    // ============================================================
+    // LÓGICA DEL REPRODUCTOR SPOTIFY (Maximizar y Arrastrar)
+    // ============================================================
+    function initSpotify() {
+        const btnMaximize = document.getElementById('btn-maximize-spotify');
+        const drawer = document.getElementById('spotify-drawer');
+        const btnCloseDrawer = document.getElementById('btn-close-spotify-drawer');
+        const player = document.getElementById('floating-spotify');
+        const dragHandle = document.getElementById('spotify-drag-handle');
+
+        if (btnMaximize && drawer) {
+            btnMaximize.addEventListener('click', () => drawer.classList.remove('translate-x-full'));
+        }
+        if (btnCloseDrawer && drawer) {
+            btnCloseDrawer.addEventListener('click', () => drawer.classList.add('translate-x-full'));
+        }
+
+        // Lógica para Arrastrar (Drag and Drop)
+        if (player && dragHandle) {
+            let isDragging = false;
+            let offsetX = 0, offsetY = 0;
+
+            dragHandle.addEventListener('mousedown', (e) => {
+                if (e.target.closest('button')) return;
+                
+                isDragging = true;
+                const rect = player.getBoundingClientRect();
+                
+                offsetX = e.clientX - rect.left;
+                offsetY = e.clientY - rect.top;
+                
+                player.style.right = 'auto';
+                player.style.bottom = 'auto';
+                player.style.left = rect.left + 'px';
+                player.style.top = rect.top + 'px';
+            });
+
+            document.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                
+                let newX = e.clientX - offsetX;
+                let newY = e.clientY - offsetY;
+
+                if (newX < 0) newX = 0;
+                if (newY < 0) newY = 0;
+                if (newX + player.offsetWidth > window.innerWidth) newX = window.innerWidth - player.offsetWidth;
+                if (newY + player.offsetHeight > window.innerHeight) newY = window.innerHeight - player.offsetHeight;
+
+                player.style.left = newX + 'px';
+                player.style.top = newY + 'px';
+            });
+
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+
+            dragHandle.addEventListener('touchstart', (e) => {
+                if (e.target.closest('button')) return;
+                
+                isDragging = true;
+                const touch = e.touches[0];
+                const rect = player.getBoundingClientRect();
+                
+                offsetX = touch.clientX - rect.left;
+                offsetY = touch.clientY - rect.top;
+                
+                player.style.right = 'auto';
+                player.style.bottom = 'auto';
+                player.style.left = rect.left + 'px';
+                player.style.top = rect.top + 'px';
+            }, { passive: true });
+
+            document.addEventListener('touchmove', (e) => {
+                if (!isDragging) return;
+                const touch = e.touches[0];
+                
+                let newX = touch.clientX - offsetX;
+                let newY = touch.clientY - offsetY;
+
+                if (newX < 0) newX = 0;
+                if (newY < 0) newY = 0;
+                if (newX + player.offsetWidth > window.innerWidth) newX = window.innerWidth - player.offsetWidth;
+                if (newY + player.offsetHeight > window.innerHeight) newY = window.innerHeight - player.offsetHeight;
+
+                player.style.left = newX + 'px';
+                player.style.top = newY + 'px';
+            }, { passive: true });
+
+            document.addEventListener('touchend', () => {
+                isDragging = false;
+            });
+        }
+    }
+
+    // ============================================================
+    // RESEÑAS
     // ============================================================
     async function renderReviews() {
         const reviewsList = document.getElementById('reviews-list');
@@ -209,73 +319,14 @@
         }
         els.content.replaceChildren(tpl.content.cloneNode(true));
         
-        // Inicializadores específicos por sección
-        if (id === 'terminal') {
-            initTerminal();
-        } else if (id === 'reviews') {
+        if (id === 'reviews') {
             renderReviews();
             initReviewsPanel();
         }
     }
 
     // ============================================================
-    // TERMINAL
-    // ============================================================
-    function initTerminal() {
-        const terminalWindow = document.getElementById('terminal-window');
-        const input = document.getElementById('terminal-input');
-        const visibleInput = document.getElementById('visible-input');
-        const history = document.getElementById('terminal-history');
-
-        if (!input || !visibleInput) return;
-
-        function renderInput() {
-            const val = input.value;
-            const pos = input.selectionStart !== null ? input.selectionStart : val.length;
-            const before = escapeHtml(val.slice(0, pos));
-            const after = escapeHtml(val.slice(pos));
-            const isFocused = document.activeElement === input;
-            const cursorClass = isFocused ? 'cursor-blink term-prompt' : 'bg-zinc-600';
-            visibleInput.innerHTML = before + `<span class="inline-block w-2.5 h-[1.1rem] translate-y-[3px] ml-[1px] ${cursorClass}"></span>` + after;
-        }
-
-        setTimeout(() => input.focus(), 50);
-        terminalWindow.addEventListener('click', () => input.focus());
-        input.addEventListener('input', renderInput);
-        input.addEventListener('keyup', renderInput);
-        input.addEventListener('click', renderInput);
-        input.addEventListener('focus', renderInput);
-        input.addEventListener('blur', renderInput);
-
-        input.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter') {
-                const cmd = input.value.trim().toLowerCase();
-                input.value = '';
-                renderInput();
-                if (!cmd) return;
-                history.innerHTML += `<div><span class="term-prompt">guest@grinshark:~$</span> ${escapeHtml(cmd)}</div>`;
-                let output = '';
-                switch (cmd) {
-                    case 'ayuda': case 'help':
-                        output = `Comandos: <span class="term-prompt">inicio</span>, <span class="term-prompt">sobremi</span>, <span class="term-prompt">proyectos</span>, <span class="term-prompt">juegos</span>, <span class="term-prompt">contactame</span>, <span class="term-prompt">reviews</span>, <span class="term-prompt">clear</span>`;
-                        break;
-                    case 'inicio': case 'sobremi': case 'proyectos': case 'juegos': case 'contactame': case 'reviews':
-                        window.location.hash = cmd;
-                        return;
-                    case 'clear':
-                        history.innerHTML = '';
-                        return;
-                    default:
-                        output = `<span class="text-red-400">bash: ${escapeHtml(cmd)}: command not found.</span>`;
-                }
-                if (output) history.innerHTML += `<div class="mb-2">${output}</div>`;
-                terminalWindow.scrollTop = terminalWindow.scrollHeight;
-            }
-        });
-    }
-
-    // ============================================================
-    // AJUSTES (música, tema, modo video)
+    // AJUSTES (Modo Video)
     // ============================================================
     function initSettings() {
         function toggleSettingsPanel(forceClose = false) {
@@ -301,43 +352,6 @@
         if (els.pcSubmenuOverlay) {
             els.pcSubmenuOverlay.addEventListener('click', () => toggleSettingsPanel(true));
         }
-
-        const musicState = localStorage.getItem('portfolio_music') || 'off';
-        if (musicState === 'on' && els.bgAudio) els.bgAudio.play().then(() => updateMusicBtn(true)).catch(() => updateMusicBtn(false));
-
-        const musicBtn = document.getElementById('btn-music');
-        if(musicBtn) {
-            musicBtn.addEventListener('click', () => {
-                if (els.bgAudio.paused) {
-                    els.bgAudio.play();
-                    localStorage.setItem('portfolio_music', 'on');
-                    updateMusicBtn(true);
-                } else {
-                    els.bgAudio.pause();
-                    localStorage.setItem('portfolio_music', 'off');
-                    updateMusicBtn(false);
-                }
-            });
-        }
-
-        function updateMusicBtn(isPlaying) {
-            if(!musicBtn) return;
-            musicBtn.textContent = isPlaying ? 'ON' : 'OFF';
-            musicBtn.className = isPlaying ? 'px-3 py-1 rounded-md text-xs font-medium bg-brand text-zinc-950 transition' : 'px-3 py-1 rounded-md text-xs font-medium bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition';
-        }
-
-        const savedTheme = localStorage.getItem('portfolio_theme') || 'theme-green';
-        document.body.className = document.body.className.replace(/theme-\w+/g, '');
-        document.body.classList.add(savedTheme);
-
-        document.querySelectorAll('[data-theme]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const theme = btn.dataset.theme;
-                document.body.className = document.body.className.replace(/theme-\w+/g, '');
-                document.body.classList.add(theme);
-                localStorage.setItem('portfolio_theme', theme);
-            });
-        });
 
         function checkOrientation() {
             if (!els.rotateAlert) return;
@@ -426,6 +440,8 @@
         initNavigation(); 
         initPcMenuFade();
         initSettings();
+        initSearch();
+        initSpotify();
         
         if (!isKnownSection(window.location.hash.replace('#', ''))) {
             history.replaceState(null, '', '#' + DEFAULT_SECTION);
